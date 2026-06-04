@@ -1,0 +1,33 @@
+{$DOMAIN:britishfc.com} {
+    tls {
+        dns cloudflare {$CF_API_TOKEN}
+    }
+
+    reverse_proxy app:3000 {
+        header_up X-Real-IP {remote_host}
+        header_up X-Forwarded-Proto {scheme}
+        header_up X-Forwarded-For {remote_host}
+    }
+
+    header {
+        X-Content-Type-Options nosniff
+        X-Frame-Options DENY
+        X-XSS-Protection "1; mode=block"
+        Referrer-Policy strict-origin-when-cross-origin
+        Permissions-Policy "camera=*, microphone=*, display-capture=*, autoplay=*"
+        -Server
+    }
+
+    encode gzip
+
+    @static {
+        file
+        path *.ico *.css *.js *.svg *.png *.jpg *.woff2 *.json
+    }
+    header @static Cache-Control "public, max-age=604800, immutable"
+
+    log {
+        output file /data/logs/access.log
+        format json
+    }
+}

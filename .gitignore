@@ -1,0 +1,9 @@
+node_modules/
+data/
+logs/
+*.db
+.env
+tunnel_url.txt
+tunnel.js
+tunnel_url_cli.txt
+tunnel_running.txt

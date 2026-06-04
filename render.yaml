@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: british-first-center
+    env: node
+    region: frankfurt
+    plan: free
+    buildCommand: npm install
+    startCommand: node server.js
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: JWT_SECRET
+        value: change-this-to-a-random-string
+      - key: JWT_EXPIRY
+        value: 24h
+      - key: BASE_URL
+        value: https://british-first-center.onrender.com
+      - key: ADMIN_EMAIL
+        value: britishce44@gmail.com

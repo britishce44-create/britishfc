@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>British First Center - Smart Whiteboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Inter',sans-serif;background:#f0f2f5;overflow:hidden;height:100vh;display:flex;flex-direction:column;user-select:none;-webkit-user-select:none;}
+.toolbar{display:flex;align-items:center;gap:6px;padding:10px 16px;background:#fff;border-bottom:2px solid #e2e8f0;flex-wrap:wrap;z-index:10;box-shadow:0 2px 8px rgba(0,0,0,0.06);}
+.toolbar-group{display:flex;align-items:center;gap:4px;padding:0 8px;border-right:1px solid #e2e8f0;}
+.toolbar-group:last-child{border-right:none;}
+.tool-btn{width:38px;height:38px;border-radius:8px;border:none;background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:1rem;color:#475569;transition:all 0.15s;}
+.tool-btn:hover{background:#f1f5f9;color:#012169;}
+.tool-btn.active{background:#012169;color:#fff;}
+.tool-btn.active:hover{background:#001845;}
+.color-btn{width:28px;height:28px;border-radius:50%;border:2px solid transparent;cursor:pointer;transition:all 0.15s;}
+.color-btn:hover{border-color:#012169;transform:scale(1.15);}
+.color-btn.active{border-color:#012169;box-shadow:0 0 0 2px #012169;}
+.size-btn{width:32px;height:32px;border-radius:50%;border:1px solid #e2e8f0;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all 0.15s;}
+.size-btn:hover{background:#f1f5f9;}
+.size-btn.active{border-color:#012169;background:#eef2ff;}
+#canvasWrap{flex:1;position:relative;overflow:hidden;background:#fff;cursor:crosshair;}
+#drawCanvas{position:absolute;top:0;left:0;width:100%;height:100%;}
+#guideCanvas{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;}
+.status-bar{display:flex;align-items:center;justify-content:space-between;padding:6px 16px;background:#fff;border-top:1px solid #e2e8f0;font-size:0.75rem;color:#94a3b8;}
+.status-bar span{display:flex;align-items:center;gap:6px;}
+.shape-preview{width:20px;height:20px;display:flex;align-items:center;justify-content:center;}
+@media(max-width:640px){.toolbar{gap:4px;padding:8px;}.tool-btn{width:32px;height:32px;font-size:0.85rem;}.toolbar-group{padding:0 4px;}}
+</style>
+</head>
+<body>
+<div class="toolbar" id="toolbar">
+  <div class="toolbar-group">
+    <button class="tool-btn active" data-tool="pen" onclick="setTool('pen')" title="Pen"><i class="fas fa-pen"></i></button>
+    <button class="tool-btn" data-tool="marker" onclick="setTool('marker')" title="Marker"><i class="fas fa-highlighter"></i></button>
+    <button class="tool-btn" data-tool="eraser" onclick="setTool('eraser')" title="Eraser"><i class="fas fa-eraser"></i></button>
+  </div>
+  <div class="toolbar-group">
+    <button class="tool-btn" data-tool="rect" onclick="setTool('rect')" title="Rectangle"><i class="far fa-square"></i></button>
+    <button class="tool-btn" data-tool="circle" onclick="setTool('circle')" title="Circle"><i class="far fa-circle"></i></button>
+    <button class="tool-btn" data-tool="line" onclick="setTool('line')" title="Line"><i class="fas fa-slash"></i></button>
+    <button class="tool-btn" data-tool="arrow" onclick="setTool('arrow')" title="Arrow"><i class="fas fa-arrow-right"></i></button>
+  </div>
+  <div class="toolbar-group">
+    <button class="tool-btn" data-tool="text" onclick="setTool('text')" title="Text"><i class="fas fa-font"></i></button>
+  </div>
+  <div class="toolbar-group">
+    <div class="color-btn active" style="background:#012169;" onclick="setColor('#012169')"></div>
+    <div class="color-btn" style="background:#C8102E;" onclick="setColor('#C8102E')"></div>
+    <div class="color-btn" style="background:#FFB81C;" onclick="setColor('#FFB81C')"></div>
+    <div class="color-btn" style="background:#000;" onclick="setColor('#000000')"></div>
+    <div class="color-btn" style="background:#fff;border-color:#cbd5e1;" onclick="setColor('#ffffff')"></div>
+    <div class="color-btn" style="background:#22c55e;" onclick="setColor('#22c55e')"></div>
+    <div class="color-btn" style="background:#ef4444;" onclick="setColor('#ef4444')"></div>
+    <div class="color-btn" style="background:#3b82f6;" onclick="setColor('#3b82f6')"></div>
+    <input type="color" id="colorPicker" onchange="setColor(this.value)" style="width:28px;height:28px;border:none;cursor:pointer;padding:0;border-radius:50%;">
+  </div>
+  <div class="toolbar-group">
+    <button class="size-btn active" data-size="2" onclick="setSize(2)" title="Thin"><div style="width:2px;height:2px;background:#475569;border-radius:50%;"></div></button>
+    <button class="size-btn" data-size="6" onclick="setSize(6)" title="Medium"><div style="width:6px;height:6px;background:#475569;border-radius:50%;"></div></button>
+    <button class="size-btn" data-size="12" onclick="setSize(12)" title="Thick"><div style="width:10px;height:10px;background:#475569;border-radius:50%;"></div></button>
+    <button class="size-btn" data-size="24" onclick="setSize(24)" title="Extra Thick"><div style="width:14px;height:14px;background:#475569;border-radius:50%;"></div></button>
+  </div>
+  <div class="toolbar-group" style="margin-left:auto;">
+    <button class="tool-btn" onclick="undo()" title="Undo"><i class="fas fa-undo"></i></button>
+    <button class="tool-btn" onclick="redo()" title="Redo"><i class="fas fa-redo"></i></button>
+    <button class="tool-btn" onclick="clearCanvas()" title="Clear"><i class="fas fa-trash-alt"></i></button>
+    <button class="tool-btn" onclick="exportPNG()" title="Download as PNG"><i class="fas fa-download"></i></button>
+  </div>
+</div>
+
+<div id="canvasWrap">
+  <canvas id="guideCanvas"></canvas>
+  <canvas id="drawCanvas"></canvas>
+</div>
+
+<div class="status-bar">
+  <span><span id="toolName">Pen</span> <span id="coordDisplay" style="color:#94a3b8;">0, 0</span></span>
+  <span><i class="far fa-circle" style="color:#22c55e;"></i> Connected <span id="strokeCount">0</span> strokes</span>
+</div>
+
+<script>
+const canvas = document.getElementById('drawCanvas');
+const guide = document.getElementById('guideCanvas');
+const ctx = canvas.getContext('2d');
+const gctx = guide.getContext('2d');
+let W, H;
+
+function resize() {
+  const wrap = document.getElementById('canvasWrap');
+  W = wrap.clientWidth; H = wrap.clientHeight;
+  canvas.width = W; canvas.height = H;
+  guide.width = W; guide.height = H;
+  redrawAll();
+}
+window.onresize = resize;
+
+// State
+let tool = 'pen';
+let color = '#012169';
+let size = 2;
+let isDrawing = false;
+let lastX = 0, lastY = 0;
+let strokes = [];
+let redoStack = [];
+let startX = 0, startY = 0;
+let currentShape = null;
+
+function getPos(e) {
+  const rect = canvas.getBoundingClientRect();
+  const x = (e.touches ? e.touches[0].clientX : e.clientX) - rect.left;
+  const y = (e.touches ? e.touches[0].clientY : e.clientY) - rect.top;
+  return { x: Math.max(0, Math.min(W, x)), y: Math.max(0, Math.min(H, y)) };
+}
+
+function setTool(t) {
+  tool = t;
+  document.querySelectorAll('[data-tool]').forEach(b => b.classList.remove('active'));
+  document.querySelector(`[data-tool="${t}"]`).classList.add('active');
+  const names = { pen:'Pen', marker:'Marker', eraser:'Eraser', rect:'Rectangle', circle:'Circle', line:'Line', arrow:'Arrow', text:'Text' };
+  document.getElementById('toolName').textContent = names[t] || t;
+  canvas.style.cursor = t === 'text' ? 'text' : t === 'eraser' ? 'cell' : 'crosshair';
+}
+
+function setColor(c) {
+  color = c;
+  document.querySelectorAll('.color-btn').forEach(b => b.classList.remove('active'));
+  if (c === '#012169') document.querySelector('.color-btn[style*="#012169"]').classList.add('active');
+  document.getElementById('colorPicker').value = c;
+}
+
+function setSize(s) {
+  size = s;
+  document.querySelectorAll('.size-btn').forEach(b => b.classList.remove('active'));
+  document.querySelector(`[data-size="${s}"]`).classList.add('active');
+}
+
+// Mouse Events
+canvas.onmousedown = (e) => { const p=getPos(e); startDraw(p.x,p.y); };
+canvas.onmousemove = (e) => { const p=getPos(e); if(isDrawing)draw(p.x,p.y); document.getElementById('coordDisplay').textContent=Math.round(p.x)+', '+Math.round(p.y); };
+canvas.onmouseup = () => endDraw();
+canvas.onmouseleave = () => { if(isDrawing)endDraw(); };
+
+// Touch Events
+canvas.ontouchstart = (e) => { e.preventDefault(); const p=getPos(e); startDraw(p.x,p.y); };
+canvas.ontouchmove = (e) => { e.preventDefault(); const p=getPos(e); if(isDrawing)draw(p.x,p.y); };
+canvas.ontouchend = (e) => { e.preventDefault(); endDraw(); };
+
+// Text input
+let textInput = null;
+function startDraw(x, y) {
+  if (tool === 'text') {
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.style.position = 'absolute';
+    input.style.left = x + 'px';
+    input.style.top = y + 'px';
+    input.style.fontSize = Math.max(16, size * 3) + 'px';
+    input.style.color = color;
+    input.style.border = 'none';
+    input.style.borderBottom = '2px solid ' + color;
+    input.style.background = 'transparent';
+    input.style.outline = 'none';
+    input.style.fontFamily = 'Inter, sans-serif';
+    input.style.zIndex = '100';
+    input.style.minWidth = '60px';
+    input.style.padding = '2px 4px';
+    const wrap = document.getElementById('canvasWrap');
+    wrap.appendChild(input);
+    input.focus();
+    input.onblur = () => {
+      if (input.value) {
+        const stroke = { tool:'text', x, y, text:input.value, color, size:Math.max(16,size*3), font:'Inter' };
+        strokes.push(stroke); redoStack = []; updateCount();
+        redrawAll(); syncStroke(stroke);
+      }
+      input.remove();
+    };
+    input.onkeydown = (e) => { if (e.key==='Enter') input.blur(); };
+    return;
+  }
+
+  isDrawing = true;
+  lastX = x; lastY = y;
+  startX = x; startY = y;
+  if (tool === 'pen' || tool === 'marker' || tool === 'eraser') {
+    currentShape = { tool, color, size, points: [{x,y}] };
+  } else {
+    currentShape = { tool, color, size, sx: x, sy: y, ex: x, ey: y };
+  }
+}
+
+function draw(x, y) {
+  if (!isDrawing) return;
+  if (tool === 'pen' || tool === 'marker' || tool === 'eraser') {
+    currentShape.points.push({x,y});
+    // Draw real-time on guide canvas
+    gctx.clearRect(0,0,W,H);
+    drawStroke(ctx, currentShape);
+    lastX = x; lastY = y;
+  } else {
+    currentShape.ex = x; currentShape.ey = y;
+    // Show preview on guide canvas
+    gctx.clearRect(0,0,W,H);
+    drawPreviewShape(gctx, currentShape, x, y);
+  }
+}
+
+function endDraw() {
+  if (!isDrawing) return;
+  isDrawing = false;
+  gctx.clearRect(0,0,W,H);
+  // Finalize the shape
+  if (currentShape) {
+    if (currentShape.points) {
+      currentShape.points = [...currentShape.points];
+    }
+    strokes.push(currentShape); redoStack = []; updateCount();
+    redrawAll(); syncStroke(currentShape);
+  }
+  currentShape = null;
+}
+
+function drawPreviewShape(c, s, mx, my) {
+  if (!s) return;
+  const x1 = s.sx, y1 = s.sy, x2 = mx, y2 = my;
+  c.save();
+  c.strokeStyle = s.color;
+  c.fillStyle = s.color + '20';
+  c.lineWidth = s.size;
+  c.lineCap = 'round';
+  c.lineJoin = 'round';
+  switch(s.tool) {
+    case 'rect': c.strokeRect(x1,y1,x2-x1,y2-y1); c.fillRect(x1,y1,x2-x1,y2-y1); break;
+    case 'circle': const rx=Math.abs(x2-x1)/2, ry=Math.abs(y2-y1)/2, cx=(x1+x2)/2, cy=(y1+y2)/2; c.beginPath(); c.ellipse(cx,cy,rx,ry,0,0,Math.PI*2); c.stroke(); c.fill(); break;
+    case 'line': c.beginPath(); c.moveTo(x1,y1); c.lineTo(x2,y2); c.stroke(); break;
+    case 'arrow': drawArrow(c,x1,y1,x2,y2); break;
+  }
+  c.restore();
+}
+
+function drawArrow(c, x1, y1, x2, y2) {
+  const angle = Math.atan2(y2-y1, x2-x1);
+  const headLen = Math.min(20, Math.hypot(x2-x1, y2-y1) * 0.3);
+  c.beginPath(); c.moveTo(x1,y1); c.lineTo(x2,y2); c.stroke();
+  c.beginPath(); c.moveTo(x2,y2); c.lineTo(x2-headLen*Math.cos(angle-Math.PI/6), y2-headLen*Math.sin(angle-Math.PI/6));
+  c.lineTo(x2-headLen*Math.cos(angle+Math.PI/6), y2-headLen*Math.sin(angle+Math.PI/6)); c.closePath(); c.fill();
+}
+
+function drawStroke(c, s) {
+  if (!s) return;
+  c.save();
+  if (s.tool === 'eraser') { c.globalCompositeOperation = 'destination-out'; c.strokeStyle = 'rgba(0,0,0,1)'; }
+  else { c.strokeStyle = s.color; c.fillStyle = s.color; }
+  c.lineWidth = s.tool === 'marker' ? s.size * 3 : s.size;
+  c.lineCap = 'round';
+  c.lineJoin = 'round';
+  c.globalAlpha = s.tool === 'marker' ? 0.4 : 1;
+
+  switch(s.tool) {
+    case 'pen': case 'marker': case 'eraser':
+      if (s.points && s.points.length > 0) {
+        c.beginPath(); c.moveTo(s.points[0].x, s.points[0].y);
+        for (let i = 1; i < s.points.length; i++) {
+          const p = s.points[i], pp = s.points[i-1];
+          const cx = (pp.x + p.x) / 2, cy = (pp.y + p.y) / 2;
+          c.quadraticCurveTo(pp.x, pp.y, cx, cy);
+        }
+        c.stroke();
+      }
+      break;
+    case 'rect':
+      c.strokeRect(s.sx, s.sy, s.ex-s.sx, s.ey-s.sy);
+      break;
+    case 'circle':
+      const rx = Math.abs(s.ex-s.sx)/2, ry = Math.abs(s.ey-s.sy)/2;
+      c.beginPath(); c.ellipse((s.sx+s.ex)/2,(s.sy+s.ey)/2,rx,ry,0,0,Math.PI*2); c.stroke();
+      break;
+    case 'line':
+      c.beginPath(); c.moveTo(s.sx,s.sy); c.lineTo(s.ex,s.ey); c.stroke();
+      break;
+    case 'arrow':
+      drawArrow(c, s.sx, s.sy, s.ex, s.ey);
+      break;
+    case 'text':
+      c.font = s.size + 'px ' + (s.font || 'Inter');
+      c.fillStyle = s.color; c.textBaseline = 'top';
+      s.text.split('\n').forEach((line, i) => c.fillText(line, s.x, s.y + i * s.size * 1.3));
+      break;
+  }
+  c.restore();
+}
+
+function redrawAll() {
+  ctx.clearRect(0, 0, W, H);
+  strokes.forEach(s => drawStroke(ctx, s));
+}
+
+function undo() {
+  if (strokes.length === 0) return;
+  redoStack.push(strokes.pop());
+  updateCount(); redrawAll();
+  syncFull();
+}
+
+function redo() {
+  if (redoStack.length === 0) return;
+  strokes.push(redoStack.pop());
+  updateCount(); redrawAll();
+  syncFull();
+}
+
+function clearCanvas() {
+  if (strokes.length === 0) return;
+  if (!confirm('Clear the whiteboard?')) return;
+  redoStack = []; strokes = []; updateCount();
+  ctx.clearRect(0,0,W,H); gctx.clearRect(0,0,W,H);
+  syncFull();
+}
+
+function exportPNG() {
+  const link = document.createElement('a');
+  link.download = 'whiteboard-' + Date.now() + '.png';
+  link.href = canvas.toDataURL('image/png');
+  link.click();
+}
+
+function updateCount() {
+  document.getElementById('strokeCount').textContent = strokes.length;
+}
+
+// WebSocket sync
+let wbSocket = null;
+function connectWhiteboard(roomId) {
+  const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+  const wsUrl = proto + '//' + window.location.host + '/whiteboard?room=' + roomId;
+  try {
+    wbSocket = new WebSocket(wsUrl);
+    wbSocket.onopen = () => { console.log('Whiteboard connected'); };
+    wbSocket.onmessage = (e) => {
+      try {
+        const msg = JSON.parse(e.data);
+        if (msg.type === 'init' && msg.strokes) {
+          strokes = msg.strokes; updateCount(); redrawAll();
+        } else if (msg.type === 'stroke') {
+          strokes.push(msg.stroke); redoStack = []; updateCount(); redrawAll();
+        } else if (msg.type === 'full') {
+          strokes = msg.strokes || []; redoStack = []; updateCount(); redrawAll();
+        }
+      } catch(err) {}
+    };
+    wbSocket.onclose = () => { setTimeout(() => connectWhiteboard(roomId), 3000); };
+  } catch(e) {}
+}
+
+function syncStroke(stroke) {
+  if (wbSocket && wbSocket.readyState === WebSocket.OPEN) {
+    wbSocket.send(JSON.stringify({ type: 'stroke', stroke }));
+  }
+}
+
+function syncFull() {
+  if (wbSocket && wbSocket.readyState === WebSocket.OPEN) {
+    wbSocket.send(JSON.stringify({ type: 'full', strokes }));
+  }
+}
+
+// Connect via URL params
+const params = new URLSearchParams(window.location.search);
+const roomId = params.get('room');
+if (roomId) { setTimeout(() => connectWhiteboard(roomId), 500); }
+
+resize();
+setTool('pen');
+</script>
+</body>
+</html>

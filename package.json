@@ -1,0 +1,36 @@
+{
+  "name": "british-first-center-meeting",
+  "version": "2.0.0",
+  "description": "British First Center - Production-Grade Video Conferencing Platform",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js",
+    "prod": "NODE_ENV=production node server.js",
+    "docker-start": "docker-compose up -d",
+    "docker-stop": "docker-compose down",
+    "setup": "node scripts/setup.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "compression": "^1.7.4",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.21.0",
+    "express-rate-limit": "^7.4.1",
+    "helmet": "^7.1.0",
+    "jsonwebtoken": "^9.0.2",
+    "localtunnel": "^2.0.2",
+    "passport": "^0.7.0",
+    "passport-google-oauth20": "^2.0.0",
+    "socket.io": "^4.7.5",
+    "sql.js": "^1.11.0",
+    "uuid": "^9.0.1",
+    "winston": "^3.13.1",
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.7",
+    "simple-git": "^3.36.0"
+  }
+}
